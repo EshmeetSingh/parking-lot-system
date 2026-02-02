@@ -1,0 +1,15 @@
+# Build outputs
+*.o
+*.obj
+*.exe
+*.out
+
+# Debug / build directories
+build/
+cmake-build-*/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
