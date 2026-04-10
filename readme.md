@@ -1,174 +1,146 @@
 # Parking Lot System (C++ – Low Level Design)
 
-This repository contains a **clean, extensible implementation of a Parking Lot system** written in C++, focusing on **object responsibilities, ownership, and policy-based design**.
-
-The goal of this project is **not** to maximize features, but to demonstrate **clear design thinking and extensibility** in a Low Level Design (LLD) setting.
+A clean, extensible parking lot system demonstrating **object responsibility, ownership modeling, and policy-based design**.
 
 ---
 
-## 📌 Problem Overview
+## ⚡ What this shows
 
-Design a parking lot system that can:
-
-* Park and unpark vehicles
-* Support multiple vehicle types
-* Track parking duration
-* Calculate parking charges
-* Allow **different pricing rules without modifying core logic**
+* Separation of concerns (parking vs pricing)
+* Explicit ownership modeling using smart pointers
+* Extensible design via policy abstraction
+* Dependency injection in practice
 
 ---
 
-## 🧠 Design Philosophy
+## 🧩 System Design
 
-This implementation follows a few guiding principles:
+### 🔄 Execution Pipeline
 
-* **Single Responsibility**: Each class has one clear job
-* **Explicit Ownership**: Object ownership is intentional and documented
-* **Separation of Concerns**: Parking flow and pricing logic are decoupled
-* **Incremental Extensibility**: New pricing rules can be added without changing `ParkingLot`
-
-The system was evolved step-by-step by **identifying design pressure**, not by applying patterns upfront.
+```mermaid
+flowchart LR
+    A[ParkingLot] --> B[Levels]
+    B --> C[Slots]
+    A --> D[PricingPolicy]
+    A -. tracks .-> E[Vehicles]
+```
 
 ---
 
-## 🧩 Core Objects & Responsibilities
+## 🧠 Core Idea
 
-### 1. `ParkingLot`
+The system isolates **what changes** (pricing rules) from **what remains stable** (parking flow).
 
-* Central coordinator of the parking process
-* Tracks parked vehicles and entry time
-* Computes parking duration
-* Delegates charge calculation to a pricing policy
+This is achieved using a **policy-based design**, allowing pricing logic to evolve independently without modifying core system behavior.
 
-### 2. `Level`
+---
+
+## 🏗️ Core Components
+
+### ParkingLot
+
+* Coordinates parking and unparking
+* Tracks entry time and parked vehicles
+* Delegates pricing to policy
+
+### Level
 
 * Owns parking slots
-* Finds a suitable free slot for a vehicle
+* Finds available slot for a vehicle
 
-### 3. `Slot`
+### Slot
 
-* Represents a physical parking slot
-* Knows its capacity
-* Holds at most one vehicle at a time
+* Represents a physical parking unit
+* Holds at most one vehicle
 
-### 4. `Vehicle` (Abstract)
+### Vehicle (Abstract)
 
-* Represents a parked vehicle
-* Knows how much space it requires
-* Concrete types: `Bike`, `Car`, `Truck`
+* Defines space requirements
+* Implementations: Bike, Car, Truck
 
-### 5. `PricingPolicy` (Abstract)
+### PricingPolicy (Abstract)
 
-* Defines how parking charges are calculated
-* Allows pricing logic to vary independently
+* Defines charge calculation logic
+* Enables pluggable pricing strategies
 
 ---
 
-## 🔐 Ownership Model
+## 💰 Pricing Strategies
 
-```
-ParkingLot
- ├── owns → Levels
- │        └── own → Slots
- ├── owns → PricingPolicy
- └── tracks (non-owning) → Vehicles
-```
-
-> Vehicles are **externally owned**.
-> The parking lot does **not** manage vehicle lifetime.
-
----
-
-## 💰 Pricing Policy Design
-
-Pricing logic is extracted into a dedicated abstraction:
-
-```cpp
-class PricingPolicy {
-public:
-    virtual double calculate(const Vehicle& v, long minutes) = 0;
-    virtual ~PricingPolicy() = default;
-};
-```
-
-This allows multiple pricing strategies without modifying `ParkingLot`.
-
-### Implemented Policies
-
-#### 1. Vehicle Type Pricing
+### 1. Vehicle-Based Pricing
 
 * Bike → ₹5/hour
 * Car → ₹10/hour
 * Truck → ₹20/hour
-* Unknown vehicle → default rate
 
-#### 2. Time Slab Pricing
+### 2. Time-Slab Pricing
 
 * First hour → ₹5
-* Each additional hour → ₹15
+* Additional hour → ₹15
 * Minimum billing → 1 hour
-
-Both policies share the same interface and can be swapped at construction time.
 
 ---
 
-## 🔄 Dependency Injection
-
-`ParkingLot` receives its pricing policy via constructor injection:
+## 🔌 Dependency Injection
 
 ```cpp
 ParkingLot(std::unique_ptr<PricingPolicy> policy);
 ```
 
 * Expresses **exclusive ownership**
-* Prevents accidental sharing
-* Makes pricing behavior configurable without code changes
+* Makes pricing configurable
+* Avoids conditional logic in core flow
 
 ---
 
-## ▶️ Driver Demonstration
+## ⚙️ Key Design Decisions
 
-The driver (`main`) demonstrates:
-
-* Creation of minimal parking infrastructure
-* Parking and unparking the same vehicle
-* Switching pricing behavior by injecting different policies
-* No changes required inside `ParkingLot`
-
-Each parking lot instance operates with **one pricing policy at a time**, reinforcing clean separation.
+* Pricing extracted as a separate abstraction
+* ParkingLot owns Levels → Levels own Slots
+* Vehicles are externally owned (non-owning tracking)
+* Policy injected at construction time
+* Design evolved from requirements, not patterns
 
 ---
 
-## 🧪 Why This Design Works Well
+## 🔍 Implementation Signals
 
-* Adding a new pricing rule requires:
+This implementation enforces design decisions directly in code:
 
-  * Creating a new `PricingPolicy` implementation
-  * Zero changes to parking flow logic
-* Parking logic remains simple and readable
-* Responsibilities are easy to explain in interviews
-* Design scales naturally without over-engineering
+* Ownership modeled via `std::unique_ptr` (ParkingLot → Levels → Slots)
+* Vehicles tracked as non-owning references (`Vehicle*`)
+* Pricing behavior injected via polymorphism (`PricingPolicy`)
+* No conditional branching for pricing logic
+
+This ensures the design is not just conceptual, but **structurally enforced**.
 
 ---
 
-## 🚀 Possible Extensions
+## ⚠️ Design Tradeoffs
 
-* Slot/Level construction via constructors or builders
-* Runtime pricing policy switching
-* Ticket generation
-* Multiple parking lots
-* Unit testing via mock pricing policies
+* Vehicles are externally owned (no lifecycle management)
+* No concurrency handling (single-threaded assumption)
+* Pricing policy cannot be changed at runtime
+
+These tradeoffs keep the system minimal while highlighting core design principles.
+
+---
+
+## 📌 Why This Project Exists
+
+This project was built to practice **low-level design in a structured way**:
+
+* identifying responsibilities
+* modeling ownership explicitly
+* isolating variation points
+
+It demonstrates how simple systems can be made **flexible and extensible** through clear boundaries.
 
 ---
 
 ## 📎 Summary
 
-This project demonstrates how a simple system can be evolved into a **flexible and maintainable design** by:
+This project shows how identifying **what changes vs what stays stable** leads to maintainable system design.
 
-* Identifying variation points
-* Extracting responsibilities
-* Validating abstractions with real use cases
-
-It is intentionally kept minimal to highlight **design clarity over complexity**.
-
----
+> Good design is not about adding patterns —
+> it’s about placing boundaries correctly.
